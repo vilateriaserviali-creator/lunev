@@ -40,6 +40,31 @@ document.addEventListener("DOMContentLoaded", () => {
   bindMainAction("[data-action='create']", "create");
   bindMainAction("[data-action='join']", "join");
 
+  // Bind the cinema source button immediately, before optional page initializers.
+  // This keeps "Открыть" responsive even if a later setup block throws.
+  const earlyCinemaLoadButton = document.querySelector("[data-action='load-source']");
+  if (earlyCinemaLoadButton && earlyCinemaLoadButton.dataset.luneviaSourceBound !== "1") {
+    earlyCinemaLoadButton.dataset.luneviaSourceBound = "1";
+    earlyCinemaLoadButton.addEventListener("click", async (event) => {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (earlyCinemaLoadButton.disabled) return;
+      const originalLabel = earlyCinemaLoadButton.innerHTML;
+      earlyCinemaLoadButton.disabled = true;
+      earlyCinemaLoadButton.innerHTML = "Открываем… <span>✦</span>";
+      try {
+        await loadCinemaSource();
+      } catch (error) {
+        console.error("LUNEVIA: early video source load error", error);
+        const status = document.getElementById("cinemaSyncStatus");
+        if (status) status.textContent = "Не удалось открыть видео ✦";
+      } finally {
+        earlyCinemaLoadButton.disabled = false;
+        earlyCinemaLoadButton.innerHTML = originalLabel;
+      }
+    }, true);
+  }
+
   // Direct room-create binding: this button must work even if another document-level handler interferes.
   const createRoomButton = document.querySelector("[data-action='create-room']");
   if (createRoomButton) {
